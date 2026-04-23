@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nusantara Music Player</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #0a0a0a;
+    color: #f0f0f0;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 1fr 100px;
+    height: 100vh;
+  }
+
+  .sidebar {
+    background: #111;
+    border-right: 0.5px solid #222;
+    grid-row: 1 / 2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .logo {
+    padding: 20px 20px 16px;
+    border-bottom: 0.5px solid #222;
+  }
+
+  .logo h1 { font-size: 15px; font-weight: 600; color: #f0f0f0; letter-spacing: 0.5px; }
+  .logo span { font-size: 11px; color: #e8642a; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .search-box { padding: 14px 16px; border-bottom: 0.5px solid #1a1a1a; }
+  .search-box input {
+    width: 100%;
+    background: #1a1a1a;
+    border: 0.5px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 8px 12px 8px 34px;
+    color: #f0f0f0;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: #e8642a; }
+  .search-box input::placeholder { color: #555; }
+  .search-wrap { position: relative; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #555; pointer-events: none; }
+
+  .genre-tabs {
+    display: flex; gap: 6px; padding: 10px 16px;
+    overflow-x: auto; border-bottom: 0.5px solid #1a1a1a; scrollbar-width: none;
+  }
+  .genre-tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0; padding: 4px 12px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; cursor: pointer;
+    background: #1a1a1a; color: #888; border: none;
+    transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .tab.active, .tab:hover { background: #e8642a; color: #fff; }
+
+  .playlist { flex: 1; overflow-y: auto; padding: 8px 0; scrollbar-width: thin; scrollbar-color: #2a2a2a #111; }
+  .playlist::-webkit-scrollbar { width: 4px; }
+  .playlist::-webkit-scrollbar-track { background: #111; }
+  .playlist::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+
+  .song-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px; cursor: pointer; transition: background 0.15s;
+  }
+  .song-item:hover { background: #1a1a1a; }
+  .song-item.active { background: #1e1008; }
+
+  .song-num { font-size: 11px; color: #444; width: 18px; text-align: center; flex-shrink: 0; }
+  .song-item.active .song-num { color: #e8642a; }
+
+  .song-cover-mini {
+    width: 36px; height: 36px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+
+  .song-info-mini { flex: 1; min-width: 0; }
+  .song-title-mini { font-size: 13px; font-weight: 500; color: #e0e0e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-item.active .song-title-mini { color: #e8642a; }
+  .song-artist-mini { font-size: 11px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-duration-mini { font-size: 11px; color: #444; flex-shrink: 0; }
+
+  .main {
+    background: #0d0d0d; grid-row: 1 / 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px;
+  }
+
+  .now-playing-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+
+  .album-art {
+    width: 200px; height: 200px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; font-size: 72px;
+    transition: transform 0.3s; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .album-art.spinning { animation: spin 8s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .song-meta { text-align: center; width: 100%; }
+  .song-title { font-size: 20px; font-weight: 600; color: #f0f0f0; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-artist { font-size: 13px; color: #888; }
+  .song-genre-badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+
+  .progress-section { width: 100%; }
+  .time-row { display: flex; justify-content: space-between; font-size: 11px; color: #555; margin-bottom: 8px; }
+  .progress-bar { width: 100%; height: 3px; background: #2a2a2a; border-radius: 3px; cursor: pointer; position: relative; overflow: visible; }
+  .progress-fill { height: 100%; background: #e8642a; border-radius: 3px; position: relative; transition: width 0.1s linear; pointer-events: none; }
+  .progress-fill::after { content: ''; position: absolute; right: -5px; top: -4px; width: 11px; height: 11px; background: #e8642a; border-radius: 50%; box-shadow: 0 0 0 2px #0d0d0d; }
+
+  .controls { display: flex; align-items: center; gap: 20px; }
+
+  .ctrl-btn {
+    background: none; border: none; color: #888; cursor: pointer;
+    font-size: 18px; padding: 6px; border-radius: 50%; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ctrl-btn:hover { color: #f0f0f0; transform: scale(1.1); }
+  .ctrl-btn.active-ctrl { color: #e8642a; }
+
+  .play-btn {
+    width: 52px; height: 52px; border-radius: 50%; background: #e8642a;
+    border: none; color: #fff; cursor: pointer; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; box-shadow: 0 4px 20px rgba(232,100,42,0.4);
+  }
+  .play-btn:hover { transform: scale(1.05); background: #f0752e; }
+  .play-btn:active { transform: scale(0.97); }
+
+  .vol-section { display: flex; align-items: center; gap: 10px; width: 100%; }
+  .vol-icon { font-size: 14px; color: #555; cursor: pointer; }
+  .vol-icon:hover { color: #888; }
+
+  input[type=range] { flex: 1; -webkit-appearance: none; height: 3px; background: #2a2a2a; border-radius: 3px; outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; background: #e8642a; border-radius: 50%; cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 13px; height: 13px; background: #e8642a; border-radius: 50%; border: none; cursor: pointer; }
+
+  .vol-val { font-size: 11px; color: #555; min-width: 26px; text-align: right; }
+
+  .bottom-bar {
+    grid-column: 1 / 3; grid-row: 2 / 3;
+    background: #111; border-top: 0.5px solid #1e1e1e;
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+  }
+
+  .mini-info { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .mini-cover { width: 44px; height: 44px; border-radius: 8px; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+  .mini-text .mini-title { font-size: 13px; font-weight: 500; color: #e0e0e0; }
+  .mini-text .mini-artist { font-size: 11px; color: #555; }
+
+  .mini-equalizer { display: flex; align-items: flex-end; gap: 2px; height: 16px; padding-left: 6px; }
+  .eq-bar { width: 3px; background: #e8642a; border-radius: 2px; animation: eq 0.8s ease-in-out infinite alternate; }
+  .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+  .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+  .eq-bar:nth-child(4) { animation-delay: 0.1s; }
+  @keyframes eq { from { height: 3px; } to { height: 14px; } }
+  .eq-bar.paused { animation-play-state: paused; height: 4px; }
+
+  .mini-extra { color: #555; font-size: 12px; }
+  .no-results { padding: 24px 16px; text-align: center; color: #444; font-size: 13px; }
+
+  .genre-badge-jazz { background: #3a2008; color: #e8aa42; }
+  .genre-badge-koplo { background: #2e0d0d; color: #e85a5a; }
+  .genre-badge-pop { background: #0d2040; color: #5ab4e8; }
+  .genre-badge-rock { background: #1a1530; color: #9a7ae8; }
+  .genre-badge-dangdut { background: #182808; color: #7ae85a; }
+  .genre-badge-keroncong { background: #200d30; color: #c07ae8; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">
+      <h1>🎵 Nusantara</h1>
+      <span>Music</span>
+    </div>
+    <div class="search-box">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Cari lagu atau artis..." />
+      </div>
+    </div>
+    <div class="genre-tabs" id="genreTabs">
+      <button class="tab active" data-genre="all">Semua</button>
+      <button class="tab" data-genre="Jazz">Jazz</button>
+      <button class="tab" data-genre="Koplo">Koplo</button>
+      <button class="tab" data-genre="Pop">Pop</button>
+      <button class="tab" data-genre="Rock">Rock</button>
+      <button class="tab" data-genre="Dangdut">Dangdut</button>
+      <button class="tab" data-genre="Keroncong">Keroncong</button>
+    </div>
+    <div class="playlist" id="playlist"></div>
+  </div>
+
+  <div class="main">
+    <div class="now-playing-card">
+      <div class="album-art" id="albumArt"></div>
+      <div class="song-meta">
+        <div class="song-title" id="songTitle">Pilih Lagu</div>
+        <div class="song-artist" id="songArtist">—</div>
+        <span class="song-genre-badge" id="genreBadge"></span>
+      </div>
+      <div class="progress-section">
+        <div class="time-row">
+          <span id="currentTime">0:00</span>
+          <span id="totalTime">0:00</span>
+        </div>
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn" id="shuffleBtn" title="Acak">🔀</button>
+        <button class="ctrl-btn" id="prevBtn" title="Sebelumnya">⏮</button>
+        <button class="play-btn" id="playBtn">▶</button>
+        <button class="ctrl-btn" id="nextBtn" title="Berikutnya">⏭</button>
+        <button class="ctrl-btn" id="repeatBtn" title="Ulangi">🔁</button>
+      </div>
+      <div class="vol-section">
+        <span class="vol-icon" id="muteBtn">🔊</span>
+        <input type="range" id="volSlider" min="0" max="100" value="80" />
+        <span class="vol-val" id="volVal">80%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="mini-info">
+      <div class="mini-cover" id="miniCover">🎵</div>
+      <div class="mini-text">
+        <div class="mini-title" id="miniTitle">Belum ada lagu</div>
+        <div class="mini-artist" id="miniArtist">—</div>
+      </div>
+      <div class="mini-equalizer" id="miniEq">
+        <div class="eq-bar paused"></div>
+        <div class="eq-bar paused"></div>
+        <div class="eq-bar paused"></div>
+        <div class="eq-bar paused"></div>
+      </div>
+    </div>
+    <div class="mini-extra" id="statusText">Siap diputar</div>
+  </div>
+</div>
+
+<script>
+const SONGS = [
+  { id:1, title:"Bossanova Nusantara", artist:"Indra Lesmana", genre:"Jazz", emoji:"🎷", duration:214, color:"#2a1a00", freq:[220,330,440,554,659] },
+  { id:2, title:"Satu Nusa Satu Bangsa", artist:"Rio Febrian", genre:"Jazz", emoji:"🎺", duration:187, color:"#2a1500", freq:[262,330,392,523,659] },
+  { id:3, title:"Cinta Sejati", artist:"Vina Panduwinata", genre:"Jazz", emoji:"🎵", duration:243, color:"#1a1500", freq:[294,370,440,494,587] },
+  { id:4, title:"Semua Tentang Kita", artist:"Tompi feat. Raisa", genre:"Jazz", emoji:"🎶", duration:256, color:"#1a2000", freq:[349,440,523,698,880] },
+  { id:5, title:"Ojo Nguber Welas", artist:"Via Vallen", genre:"Koplo", emoji:"🥁", duration:228, color:"#200a0a", freq:[196,247,294,370,494] },
+  { id:6, title:"Goyang Tobelo", artist:"Nella Kharisma", genre:"Koplo", emoji:"🎤", duration:195, color:"#1e0808", freq:[165,220,294,392,494] },
+  { id:7, title:"Pikir Keri", artist:"Happy Asmara", genre:"Koplo", emoji:"🎼", duration:212, color:"#1a0d0d", freq:[196,262,330,415,523] },
+  { id:8, title:"Tresno Waranggono", artist:"Denny Caknan", genre:"Koplo", emoji:"🎸", duration:267, color:"#1e0d00", freq:[220,277,370,440,587] },
+  { id:9, title:"Dengan Caraku", artist:"Arsy Widianto & Brisia Jodie", genre:"Pop", emoji:"💿", duration:218, color:"#080d1a", freq:[261,329,392,523,659] },
+  { id:10, title:"Mungkin Hari Ini", artist:"Raisa", genre:"Pop", emoji:"🎵", duration:234, color:"#091020", freq:[293,370,440,587,740] },
+  { id:11, title:"Jangan Pernah Pergi", artist:"Mahalini", genre:"Pop", emoji:"🌟", duration:225, color:"#08101a", freq:[329,415,523,659,830] },
+  { id:12, title:"Bintang di Surga", artist:"Peterpan", genre:"Rock", emoji:"🎸", duration:248, color:"#0d0d18", freq:[220,330,440,660,880] },
+  { id:13, title:"Separuh Nafas", artist:"Dewa 19", genre:"Rock", emoji:"🤘", duration:263, color:"#0a0a16", freq:[196,294,392,588,784] },
+  { id:14, title:"Dealova", artist:"Once Mekel", genre:"Rock", emoji:"🎙", duration:237, color:"#0d0a14", freq:[247,370,494,659,880] },
+  { id:15, title:"Hati yang Kau Sakiti", artist:"Rossa", genre:"Pop", emoji:"💔", duration:221, color:"#100810", freq:[261,392,523,698,880] },
+  { id:16, title:"Begadang", artist:"Rhoma Irama", genre:"Dangdut", emoji:"🪗", duration:198, color:"#0a1205", freq:[165,220,277,349,440] },
+  { id:17, title:"Alamat Palsu", artist:"Ayu Ting Ting", genre:"Dangdut", emoji:"🎤", duration:215, color:"#0d1408", freq:[196,247,330,415,523] },
+  { id:18, title:"Oplosan", artist:"Sonorama", genre:"Dangdut", emoji:"🥃", duration:203, color:"#0a1005", freq:[220,294,370,494,622] },
+  { id:19, title:"Bengawan Solo", artist:"Gesang", genre:"Keroncong", emoji:"🪕", duration:242, color:"#0e0a16", freq:[293,370,440,587,740] },
+  { id:20, title:"Krontjong Moritsko", artist:"Hetty Koes Endang", genre:"Keroncong", emoji:"🎻", duration:198, color:"#100d18", freq:[329,415,494,659,830] },
+  { id:21, title:"Jali-Jali", artist:"Waljinah", genre:"Keroncong", emoji:"🌺", duration:227, color:"#0f0c18", freq:[261,329,415,523,659] },
+  { id:22, title:"Kesempurnaan Cinta", artist:"Rizky Febian", genre:"Pop", emoji:"💫", duration:231, color:"#070e1a", freq:[294,392,494,659,880] },
+  { id:23, title:"Aku Milikmu", artist:"Dewa 19", genre:"Rock", emoji:"⚡", duration:255, color:"#0b0b18", freq:[220,330,494,659,988] },
+  { id:24, title:"Nyaman", artist:"Andmesh Kamaleng", genre:"Pop", emoji:"🌊", duration:219, color:"#071020", freq:[261,392,523,784,1047] },
+];
+
+const GENRE_COLORS = {
+  Jazz:     { art:'#2a1a00', badge:'genre-badge-jazz' },
+  Koplo:    { art:'#200a0a', badge:'genre-badge-koplo' },
+  Pop:      { art:'#08101a', badge:'genre-badge-pop' },
+  Rock:     { art:'#0d0d18', badge:'genre-badge-rock' },
+  Dangdut:  { art:'#0a1205', badge:'genre-badge-dangdut' },
+  Keroncong:{ art:'#100d15', badge:'genre-badge-keroncong' },
+};
+
+let currentIndex = 0, isPlaying = false, isShuffle = false, isRepeat = false;
+let isMuted = false, volume = 0.8, currentTime = 0, currentDuration = 0;
+let timer = null, filteredSongs = [...SONGS];
+let audioCtx = null, currentNodes = [], gainNode = null;
+let activeGenre = 'all', searchQuery = '';
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = volume;
+    gainNode.connect(audioCtx.destination);
+  }
+}
+
+function stopCurrentAudio() {
+  currentNodes.forEach(n => { try { n.stop(); } catch(e){} });
+  currentNodes = [];
+}
+
+function playTone(frequencies, dur) {
+  if (!audioCtx) return;
+  stopCurrentAudio();
+  const now = audioCtx.currentTime;
+  const totalDur = Math.min(dur, 30);
+
+  frequencies.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const oscGain = audioCtx.createGain();
+    osc.connect(oscGain);
+    oscGain.connect(gainNode);
+    osc.type = i === 0 ? 'triangle' : (i % 2 === 0 ? 'sine' : 'triangle');
+    osc.frequency.setValueAtTime(freq, now);
+    const baseVol = i === 0 ? 0.18 : 0.06 / (i + 0.5);
+    oscGain.gain.setValueAtTime(0, now);
+    oscGain.gain.linearRampToValueAtTime(baseVol, now + 0.08);
+    const loopLen = 2 + i * 0.7;
+    let t = now + 0.08;
+    while (t < now + totalDur) {
+      oscGain.gain.setValueAtTime(baseVol, t);
+      oscGain.gain.linearRampToValueAtTime(baseVol * 0.3, t + loopLen * 0.7);
+      oscGain.gain.linearRampToValueAtTime(baseVol, t + loopLen);
+      t += loopLen;
+    }
+    oscGain.gain.linearRampToValueAtTime(0, now + totalDur);
+    osc.start(now);
+    osc.stop(now + totalDur);
+    currentNodes.push(osc);
+  });
+
+  const song = filteredSongs[currentIndex];
+  if (song && (song.genre === 'Koplo' || song.genre === 'Dangdut')) {
+    addDrumPattern(now, totalDur);
+  }
+}
+
+function addDrumPattern(now, dur) {
+  const beatLen = 0.4;
+  const steps = Math.floor(dur / beatLen);
+  for (let i = 0; i < steps; i++) {
+    const t = now + i * beatLen;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.05, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let j = 0; j < data.length; j++) {
+      data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (data.length * 0.3));
+    }
+    const src = audioCtx.createBufferSource();
+    const bGain = audioCtx.createGain();
+    src.buffer = buf;
+    src.connect(bGain);
+    bGain.connect(gainNode);
+    bGain.gain.setValueAtTime(i % 2 === 0 ? 0.4 : 0.15, t);
+    src.start(t);
+    currentNodes.push(src);
+  }
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2,'0')}`;
+}
+
+function renderPlaylist() {
+  const pl = document.getElementById('playlist');
+  const q = searchQuery.toLowerCase();
+  const filtered = SONGS.filter(s => {
+    const matchGenre = activeGenre === 'all' || s.genre === activeGenre;
+    const matchSearch = s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q);
+    return matchGenre && matchSearch;
+  });
+  filteredSongs = filtered;
+
+  if (filtered.length === 0) {
+    pl.innerHTML = '<div class="no-results">Tidak ada lagu ditemukan 😔</div>';
+    return;
+  }
+
+  pl.innerHTML = filtered.map((s, i) => `
+    <div class="song-item ${i === currentIndex ? 'active' : ''}" data-index="${i}">
+      <span class="song-num">${i + 1}</span>
+      <div class="song-cover-mini" style="background:${GENRE_COLORS[s.genre]?.art || '#1a1a1a'}">${s.emoji}</div>
+      <div class="song-info-mini">
+        <div class="song-title-mini">${s.title}</div>
+        <div class="song-artist-mini">${s.artist} · ${s.genre}</div>
+      </div>
+      <span class="song-duration-mini">${formatTime(s.duration)}</span>
+    </div>
+  `).join('');
+
+  pl.querySelectorAll('.song-item').forEach(el => {
+    el.addEventListener('click', () => {
+      currentIndex = parseInt(el.dataset.index);
+      loadSong(currentIndex, true);
+    });
+  });
+}
+
+function loadSong(index, autoPlay = false) {
+  if (index < 0 || index >= filteredSongs.length) return;
+  currentIndex = index;
+  const song = filteredSongs[index];
+
+  document.getElementById('songTitle').textContent = song.title;
+  document.getElementById('songArtist').textContent = song.artist;
+
+  const badge = document.getElementById('genreBadge');
+  badge.textContent = song.genre;
+  badge.className = 'song-genre-badge ' + (GENRE_COLORS[song.genre]?.badge || '');
+
+  const art = document.getElementById('albumArt');
+  art.textContent = song.emoji;
+  art.style.background = GENRE_COLORS[song.genre]?.art || '#1a1a1a';
+
+  document.getElementById('miniCover').textContent = song.emoji;
+  document.getElementById('miniTitle').textContent = song.title;
+  document.getElementById('miniArtist').textContent = song.artist;
+
+  currentDuration = song.duration;
+  currentTime = 0;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('currentTime').textContent = '0:00';
+  document.getElementById('totalTime').textContent = formatTime(song.duration);
+
+  renderPlaylist();
+  if (autoPlay || isPlaying) startPlayback();
+}
+
+function startPlayback() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const song = filteredSongs[currentIndex];
+  playTone(song.freq, song.duration - currentTime);
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = '⏸';
+  document.getElementById('albumArt').classList.add('spinning');
+  document.getElementById('statusText').textContent = 'Sedang diputar';
+  document.querySelectorAll('.eq-bar').forEach(b => b.classList.remove('paused'));
+
+  clearInterval(timer);
+  timer = setInterval(() => {
+    currentTime += 1;
+    if (currentTime >= currentDuration) {
+      currentTime = currentDuration;
+      updateProgress();
+      handleSongEnd();
+      return;
+    }
+    updateProgress();
+  }, 1000);
+}
+
+function pausePlayback() {
+  isPlaying = false;
+  stopCurrentAudio();
+  clearInterval(timer);
+  document.getElementById('playBtn').textContent = '▶';
+  document.getElementById('albumArt').classList.remove('spinning');
+  document.getElementById('statusText').textContent = 'Dijeda';
+  document.querySelectorAll('.eq-bar').forEach(b => b.classList.add('paused'));
+}
+
+function updateProgress() {
+  const pct = (currentTime / currentDuration) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('currentTime').textContent = formatTime(currentTime);
+}
+
+function handleSongEnd() {
+  clearInterval(timer);
+  stopCurrentAudio();
+  document.getElementById('albumArt').classList.remove('spinning');
+  document.getElementById('playBtn').textContent = '▶';
+  isPlaying = false;
+
+  if (isRepeat) {
+    currentTime = 0;
+    startPlayback();
+  } else if (isShuffle) {
+    loadSong(Math.floor(Math.random() * filteredSongs.length), true);
+  } else {
+    loadSong((currentIndex + 1) % filteredSongs.length, true);
+  }
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (filteredSongs.length === 0) return;
+  if (isPlaying) pausePlayback(); else startPlayback();
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  if (currentTime > 3) {
+    currentTime = 0;
+    if (isPlaying) { pausePlayback(); startPlayback(); }
+    updateProgress();
+  } else {
+    loadSong((currentIndex - 1 + filteredSongs.length) % filteredSongs.length, isPlaying);
+  }
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  const next = isShuffle ? Math.floor(Math.random() * filteredSongs.length) : (currentIndex + 1) % filteredSongs.length;
+  loadSong(next, isPlaying);
+});
+
+document.getElementById('shuffleBtn').addEventListener('click', () => {
+  isShuffle = !isShuffle;
+  document.getElementById('shuffleBtn').classList.toggle('active-ctrl', isShuffle);
+});
+
+document.getElementById('repeatBtn').addEventListener('click', () => {
+  isRepeat = !isRepeat;
+  document.getElementById('repeatBtn').classList.toggle('active-ctrl', isRepeat);
+});
+
+document.getElementById('progressBar').addEventListener('click', (e) => {
+  if (filteredSongs.length === 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  currentTime = Math.floor(((e.clientX - rect.left) / rect.width) * currentDuration);
+  updateProgress();
+  if (isPlaying) {
+    stopCurrentAudio();
+    clearInterval(timer);
+    playTone(filteredSongs[currentIndex].freq, currentDuration - currentTime);
+    timer = setInterval(() => {
+      currentTime += 1;
+      if (currentTime >= currentDuration) { handleSongEnd(); return; }
+      updateProgress();
+    }, 1000);
+  }
+});
+
+document.getElementById('volSlider').addEventListener('input', (e) => {
+  volume = e.target.value / 100;
+  document.getElementById('volVal').textContent = e.target.value + '%';
+  if (gainNode) gainNode.gain.value = isMuted ? 0 : volume;
+  isMuted = false;
+  document.getElementById('muteBtn').textContent = volume > 0.5 ? '🔊' : (volume > 0 ? '🔉' : '🔇');
+});
+
+document.getElementById('muteBtn').addEventListener('click', () => {
+  isMuted = !isMuted;
+  if (gainNode) gainNode.gain.value = isMuted ? 0 : volume;
+  document.getElementById('muteBtn').textContent = isMuted ? '🔇' : (volume > 0.5 ? '🔊' : '🔉');
+});
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  currentIndex = 0;
+  renderPlaylist();
+});
+
+document.getElementById('genreTabs').addEventListener('click', (e) => {
+  if (!e.target.classList.contains('tab')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  activeGenre = e.target.dataset.genre;
+  currentIndex = 0;
+  renderPlaylist();
+});
+
+loadSong(0, false);
+</script>
+</body>
+</html>
